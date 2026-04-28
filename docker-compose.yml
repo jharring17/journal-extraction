@@ -1,0 +1,26 @@
+services:
+  pipeline:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      # Persist input files and the journals SQLite database across restarts.
+      - ./data:/app/data
+      # Persist Dagster run history, event logs, and compute logs.
+      - dagster-storage:/app/storage
+      - dagster-logs:/app/logs
+    env_file:
+      # Copy .env.example → .env and fill in values before running.
+      - .env
+    environment:
+      - DAGSTER_HOME=/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/server_info"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  dagster-storage:
+  dagster-logs:
