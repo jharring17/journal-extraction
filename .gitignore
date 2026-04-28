@@ -1,0 +1,10 @@
+.vscode
+.env
+__pycache__/
+*.pyc
+data/
+
+# Dagster runtime dirs
+storage/
+logs/
+.tmp_dagster_home*/
