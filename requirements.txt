@@ -1,0 +1,9 @@
+dagster
+dagster-webserver
+pydantic-settings
+pdfplumber
+anthropic
+fastapi
+uvicorn[standard]
+pymongo
+python-multipart

@@ -1,0 +1,17 @@
+# Dagster instance configuration.
+# DAGSTER_HOME must point to the directory containing this file.
+# See: https://docs.dagster.io/deployment/dagster-instance
+
+telemetry:
+  enabled: false
+
+# SQLite-backed run and event storage — no external DB required.
+storage:
+  sqlite:
+    base_dir: /app/storage
+
+compute_logs:
+  module: dagster.core.storage.local_compute_log_manager
+  class: LocalComputeLogManager
+  config:
+    base_dir: /app/logs
