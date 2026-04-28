@@ -2,19 +2,19 @@ import dagster as dg
 
 from src.pipeline.logger import logger
 from src.pipeline.partitions import file_partitions
-from src.pipeline.resources.storage_resource import SQLiteStorageResource
+from src.pipeline.resources.mongo_resource import MongoStorageResource
 
 
 @dg.asset(
     group_name="storage",
-    kinds={"python", "sqlite"},
+    kinds={"python", "mongo"},
     partitions_def=file_partitions,
-    description="Persists the extracted journal metadata for this partition to SQLite.",
+    description="Persists the extracted journal metadata for this partition to MongoDB.",
 )
 def store_journals(
     context: dg.AssetExecutionContext,
     extract_structure: dict,
-    storage: SQLiteStorageResource,
+    storage: MongoStorageResource,
 ) -> None:
     doc_id = extract_structure.get("id", "unknown")
     file_name = extract_structure["file_name"]

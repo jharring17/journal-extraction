@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Lint · Validate · Test
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval \"db.adminCommand('ping')\""
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      MOCK_LLM: "true"
+      ANTHROPIC_API_KEY: ""
+      MONGODB_URI: mongodb://localhost:27017
+      MONGODB_DB_NAME: journals_ci
+      DATA_DIRECTORY: ./data
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt ruff
+
+      # ── Lint ────────────────────────────────────────────────────────────────
+      - name: Lint (ruff)
+        run: ruff check src/
+
+      # ── Dagster ─────────────────────────────────────────────────────────────
+      - name: Validate Dagster definitions
+        run: |
+          python -c "
+          from src.pipeline.definitions import defs
+          assets  = [a.key.to_user_string() for a in defs.assets]
+          sensors = [s.name for s in defs.sensors]
+          checks  = len(defs.asset_checks)
+          print(f'Assets : {assets}')
+          print(f'Sensors: {sensors}')
+          print(f'Checks : {checks}')
+          print('Dagster definitions OK')
+          "
+
+      # ── FastAPI ─────────────────────────────────────────────────────────────
+      - name: Validate FastAPI app
+        run: |
+          python -c "
+          from src.api.main import app
+          routes = [r.path for r in app.routes]
+          print(f'Routes: {routes}')
+          print('FastAPI app OK')
+          "
+
+      # ── MongoDB round-trip ───────────────────────────────────────────────────
+      - name: MongoDB connectivity + round-trip
+        run: |
+          python -c "
+          from src.pipeline.resources.mongo_resource import MongoStorageResource
+
+          storage = MongoStorageResource(
+              uri='mongodb://localhost:27017',
+              db_name='journals_ci',
+          )
+
+          sample = {
+              'id': 'ci_test_001',
+              'file_name': 'ci_test',
+              'file_path': '/tmp/ci_test.pdf',
+              'title': 'CI Test Journal',
+              'authors': ['Test Author'],
+              'abstract': 'This is a CI test abstract with enough content to pass checks.',
+              'keywords': ['ci', 'test'],
+              'doi': '10.0000/ci.001',
+              'journal_name': 'CI Journal',
+              'publication_year': '2024',
+              'main_findings': 'CI test passed.',
+              'methodology': 'Automated testing.',
+              'sections': [{'heading': 'Intro', 'summary': 'Test intro.'}],
+              'content': 'Raw test content.',
+          }
+
+          storage.upsert_journal(sample)
+          result = storage.get_journal_by_id('ci_test_001')
+          assert result is not None, 'upsert + read failed'
+          assert result['title'] == 'CI Test Journal'
+
+          paths = storage.get_processed_file_paths()
+          assert '/tmp/ci_test.pdf' in paths
+
+          storage.delete_journal('ci_test_001')
+          assert storage.get_journal_by_id('ci_test_001') is None, 'delete failed'
+
+          print('MongoDB round-trip OK')
+          "

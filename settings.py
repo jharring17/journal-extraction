@@ -7,12 +7,18 @@ class Settings(BaseSettings):
     handling conversion to required types, defaults, etc.
     """
 
+    # ── Anthropic ─────────────────────────────────────────────────────────────
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-sonnet-4-6"
-    database_path: str = "./data/journals.db"
-    data_directory: str = "./data"
     # Set MOCK_LLM=true (or leave ANTHROPIC_API_KEY empty) to skip real API calls.
     mock_llm: bool = False
+
+    # ── MongoDB ───────────────────────────────────────────────────────────────
+    mongodb_uri: str = "mongodb://localhost:27017"
+    mongodb_db_name: str = "journals"
+
+    # ── File storage ──────────────────────────────────────────────────────────
+    data_directory: str = "./data"
 
     model_config = SettingsConfigDict(env_file="./.env")
 

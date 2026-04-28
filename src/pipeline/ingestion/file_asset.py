@@ -6,7 +6,7 @@ import dagster as dg
 
 from src.pipeline.logger import logger
 from src.pipeline.partitions import file_partitions
-from src.pipeline.resources.storage_resource import SQLiteStorageResource
+from src.pipeline.resources.mongo_resource import MongoStorageResource
 
 ALLOWED_EXTENSIONS = {"pdf", "txt"}
 
@@ -22,7 +22,7 @@ ALLOWED_EXTENSIONS = {"pdf", "txt"}
 )
 def collect_files(
     context: dg.AssetExecutionContext,
-    storage: SQLiteStorageResource,
+    storage: MongoStorageResource,
 ) -> dict:
     file_path = context.partition_key
 

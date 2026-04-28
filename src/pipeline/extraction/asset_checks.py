@@ -1,11 +1,11 @@
 import dagster as dg
 
 from src.pipeline.extraction.store_asset import store_journals
-from src.pipeline.resources.storage_resource import SQLiteStorageResource
+from src.pipeline.resources.mongo_resource import MongoStorageResource
 
 
-def _fetch(context: dg.AssetCheckExecutionContext, storage: SQLiteStorageResource) -> dict | None:
-    """Retrieve the journal record for the current partition from SQLite."""
+def _fetch(context: dg.AssetCheckExecutionContext, storage: MongoStorageResource) -> dict | None:
+    """Retrieve the journal record for the current partition from MongoDB."""
     return storage.get_journal_by_file_path(context.partition_key)
 
 
@@ -16,7 +16,7 @@ def _fetch(context: dg.AssetCheckExecutionContext, storage: SQLiteStorageResourc
 )
 def check_title_present(
     context: dg.AssetCheckExecutionContext,
-    storage: SQLiteStorageResource,
+    storage: MongoStorageResource,
 ) -> dg.AssetCheckResult:
     journal = _fetch(context, storage)
     if journal is None:
@@ -41,7 +41,7 @@ def check_title_present(
 )
 def check_authors_present(
     context: dg.AssetCheckExecutionContext,
-    storage: SQLiteStorageResource,
+    storage: MongoStorageResource,
 ) -> dg.AssetCheckResult:
     journal = _fetch(context, storage)
     if journal is None:
@@ -66,7 +66,7 @@ def check_authors_present(
 )
 def check_abstract_present(
     context: dg.AssetCheckExecutionContext,
-    storage: SQLiteStorageResource,
+    storage: MongoStorageResource,
 ) -> dg.AssetCheckResult:
     journal = _fetch(context, storage)
     if journal is None:
@@ -90,12 +90,12 @@ def check_abstract_present(
     blocking=False,
     description=(
         "Measures overall extraction completeness across the four core fields "
-        "(title, authors, abstract, main_findings). Warns if fewer than 75 % are populated."
+        "(title, authors, abstract, main_findings). Warns if fewer than 75% are populated."
     ),
 )
 def check_extraction_completeness(
     context: dg.AssetCheckExecutionContext,
-    storage: SQLiteStorageResource,
+    storage: MongoStorageResource,
 ) -> dg.AssetCheckResult:
     journal = _fetch(context, storage)
     if journal is None:

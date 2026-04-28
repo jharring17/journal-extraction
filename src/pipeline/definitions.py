@@ -25,7 +25,7 @@ from src.pipeline.extraction.text_extract_asset import extract_text_from_doc
 from src.pipeline.ingestion.file_asset import collect_files
 from src.pipeline.partitions import file_partitions
 from src.pipeline.resources.llm_resource import AnthropicResource
-from src.pipeline.resources.storage_resource import SQLiteStorageResource
+from src.pipeline.resources.mongo_resource import MongoStorageResource
 
 # ---------------------------------------------------------------------------
 # Data directory watched by the sensor
@@ -114,8 +114,9 @@ defs = Definitions(
             # Enable mock mode when MOCK_LLM=true or no API key is configured.
             mock_mode=settings.mock_llm or not bool(settings.anthropic_api_key),
         ),
-        "storage": SQLiteStorageResource(
-            db_path=settings.database_path,
+        "storage": MongoStorageResource(
+            uri=settings.mongodb_uri,
+            db_name=settings.mongodb_db_name,
         ),
     },
 )
